@@ -207,6 +207,7 @@ main{max-width:900px;margin:0 auto;padding:14px 16px 60px}
 .qdb{display:grid;gap:8px}
 label.more.qimp{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 #qmsg{min-height:1.2em;font-size:14px;color:var(--mute)}
+.zd{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;margin-right:5px;border:1px solid rgb(127 127 127/.6)}
 .more{display:block;width:100%;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
 th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
@@ -252,7 +253,7 @@ td:first-child{font-weight:700}
 <p>L'app può tenere più quadri. Per un quadro nuovo mandi lo schema elettrico (e, se c'è, il layout del fronte) nella chat con Claude: ti torna un <b>file quadro</b> (.json) da importare qui. I quadri importati restano sul telefono e funzionano senza rete.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="qman" type="button">Cambia, importa o esporta un quadro</button></p>
 <h2>App</h2>
-<p id="appver">Fili quadri, versione 2026-12-25 (2). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
+<p id="appver">Fili quadri, versione 2026-12-25 (3). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="csv">Copia l'elenco fili (CSV per Excel)</button><button class="more" id="csv2">Copia la lista spezzoni (CSV per Excel)</button></p>
 </section>
 </main>
@@ -394,12 +395,12 @@ function pcsOf(w){
   const a=S.filter(p=>(p.n===w.n||p.n===dmx)&&(touch?(w.p.includes(p.a)||w.p.includes(p.b)):p.s===w.s));
   if(!a.length)return '';
   const g=groupOf(w);
-  return `<div class="pcs">${a.map(p=>`<div class="pc"><div><span>${p.c?esc(p.c)+' · ':''}${esc(p.a)} → ${esc(p.b)}</span><b>${cm(p.L)}</b></div>${rbox(p)}</div>`).join('')}${g?`<button class="full" type="button" data-g="${esc(g)}">Percorso completo del filo${G[g].length>1?` (${G[g].length} pezzi)`:''}</button>`:''}</div>`;
+  return `<div class="pcs">${a.map(p=>`<div class="pc"><div><span>${p.c?esc(p.c)+' · ':''}${esc(p.a)} → ${esc(p.b)}${p.z?`<br><small>${zdot(p.z)}${esc(p.z)}</small>`:''}</span><b>${cm(p.L)}</b></div>${rbox(p)}</div>`).join('')}${g?`<button class="full" type="button" data-g="${esc(g)}">Percorso completo del filo${G[g].length>1?` (${G[g].length} pezzi)`:''}</button>`:''}</div>`;
 }
 function card(w){
   const pts=w.p.map(p=>{const d=devOf(p),t=tgt(p),ds=[desc(d),posOf(p)].filter(Boolean).join(' · ');
     return `<li><div class="pt"${t?` data-q="${esc(t)}" role="button" tabindex="0" style="cursor:pointer"`:''}>${esc(p)}${ds?`<small>${esc(ds)}</small>`:''}</div></li>`}).join('');
-  const meta=[`<span>Foglio <b>${w.s}</b></span>`,w.z?`<span>${esc(w.z)}</span>`:''].join('');
+  const meta=[`<span>Foglio <b>${w.s}</b></span>`,w.z?`<span>${zdot(w.z)}${esc(w.z)}</span>`:''].join('');
   const note=w.t?`<div class="meta">${esc(w.t)}</div>`:'';
   return `<article class="w${w.d?' d':''}"><div class="wh"><span class="wn">${esc(w.n)}</span><span class="sh meta">${meta}</span></div><ul class="pts">${pts}</ul>${w.d?`<div class="warn">Da verificare: ${esc(w.t||'collegamento ricavato, non letto direttamente')}</div>`:note}${pcsOf(w)}</article>`;
 }
@@ -439,9 +440,11 @@ $('ut').tBodies[0].innerHTML=U.map(([p,ld,qf,km,sea,xa])=>`<tr><td>${p}</td><td>
 const csv=()=>['Filo;Foglio;Collega;Sezione;Note;Da verificare',...W.map(w=>[w.n,w.s,w.p.join(' | '),w.z,w.t,w.d?'sì':''].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';'))].join('\n');
 $('csv').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv());e.target.textContent='Copiato: incollalo in Excel'}catch(_){e.target.textContent='Copia non permessa qui'}});
 
+const zc=z=>/grigio/.test(z)?'#a3a8ad':/blu/.test(z)?'#1f5fbf':/nero|BK/.test(z)?'#111':'';
+const zdot=z=>{const c=zc(z||'');return c?`<i class="zd" style="background:${c}" aria-hidden="true"></i>`:''};
 const byZ={};for(const p of S){const z=p.z||'Sezione non indicata';(byZ[z]=byZ[z]||[0,0]);byZ[z][0]++;byZ[z][1]+=p.L}
 const totL=S.reduce((a,p)=>a+p.L,0);
-$('sptot').innerHTML=`<div><b>${S.length}</b><span>spezzoni</span></div><div><b>${Math.round(totL/1000)} m</b><span>in totale, senza scarti</span></div>`+Object.entries(byZ).sort((a,b)=>b[1][1]-a[1][1]).map(([z,[n,l]])=>`<div><b>${(l/1000).toFixed(1)} m</b><span>${esc(z)} · ${n} pezzi</span></div>`).join('');
+$('sptot').innerHTML=`<div><b>${S.length}</b><span>spezzoni</span></div><div><b>${Math.round(totL/1000)} m</b><span>in totale, senza scarti</span></div>`+Object.entries(byZ).sort((a,b)=>b[1][1]-a[1][1]).map(([z,[n,l]])=>`<div><b>${(l/1000).toFixed(1)} m</b><span>${zdot(z)}${esc(z)} · ${n} pezzi</span></div>`).join('');
 function renderSp(){
   const q=norm($('q').value.trim());
   let a=S.filter(p=>!q||norm(p.n)===q||norm(p.n).includes(q)||norm(p.a).includes(q)||norm(p.b).includes(q));
@@ -449,7 +452,7 @@ function renderSp(){
   if($('hide').checked)a=a.filter(p=>!cut.has(p.k));
   a=$('ord').value==='len'?[...a].sort((x,y)=>y.L-x.L):[...a].sort((x,y)=>x.s-y.s);
   $('spcnt').textContent=`${tot} spezzoni${q?` per “${$('q').value.trim()}”`:''} · ${done} tagliati`;
-  $('splist').innerHTML=a.map(p=>`<div class="sp${cut.has(p.k)?' on':''}"><label class="cb"><input type="checkbox" aria-label="Tagliato" data-k="${esc(p.k)}"${cut.has(p.k)?' checked':''}></label><span class="sn">${esc(p.n)}${p.c?` <small>${esc(p.c)}</small>`:''}</span><span class="sl">${cm(p.L)}</span><span class="sw">${esc(p.a)} → ${esc(p.b)}</span><span class="sz">${[p.z,'foglio '+p.s,p.t].filter(Boolean).map(esc).join(' · ')}</span>${rbox(p)}${G[gkey(p)]&&G[gkey(p)].length>1?`<button class="full" type="button" data-g="${esc(gkey(p))}">Filo completo (${G[gkey(p)].length} pezzi)</button>`:''}</div>`).join('');
+  $('splist').innerHTML=a.map(p=>`<div class="sp${cut.has(p.k)?' on':''}"><label class="cb"><input type="checkbox" aria-label="Tagliato" data-k="${esc(p.k)}"${cut.has(p.k)?' checked':''}></label><span class="sn">${esc(p.n)}${p.c?` <small>${esc(p.c)}</small>`:''}</span><span class="sl">${cm(p.L)}</span><span class="sw">${esc(p.a)} → ${esc(p.b)}</span><span class="sz">${zdot(p.z)}${[p.z,'foglio '+p.s,p.t].filter(Boolean).map(esc).join(' · ')}</span>${rbox(p)}${G[gkey(p)]&&G[gkey(p)].length>1?`<button class="full" type="button" data-g="${esc(gkey(p))}">Filo completo (${G[gkey(p)].length} pezzi)</button>`:''}</div>`).join('');
 }
 $('splist').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?cut.add(k):cut.delete(k);saveCut();e.target.closest('.sp').classList.toggle('on',e.target.checked);const q=norm($('q').value.trim());const a=S.filter(p=>!q||norm(p.n).includes(q)||norm(p.a).includes(q)||norm(p.b).includes(q));$('spcnt').textContent=`${a.length} spezzoni · ${a.filter(p=>cut.has(p.k)).length} tagliati`});
 $('ord').addEventListener('change',renderSp);$('hide').addEventListener('change',renderSp);
@@ -551,7 +554,7 @@ function qwire(ids){
   if(!ids.length){el.hidden=true;return}
   if(ids.length>1){el.innerHTML=`<div class="qwh"><b>Qui passano ${ids.length} fili: scegli</b><button type="button" class="qwx" data-x="1" aria-label="Chiudi">×</button></div><div class="qwb qwc">${ids.map(i=>`<button type="button" data-h="${i}">${esc(list[i].n)}${list[i].c?' '+esc(list[i].c):''}</button>`).join('')}</div>`;el.hidden=false;return}
   const p=list[ids[0]],g=gkey(p);
-  el.innerHTML=`<div class="qwh"><b>${esc(p.n)}${p.c?' <small style="font-weight:600">'+esc(p.c)+'</small>':''} <span>${cm(p.L)}</span></b><button type="button" class="qwx" data-x="1" aria-label="Chiudi">×</button></div><div class="qwr">esce <b>${esc(p.a)}</b> → entra <b>${esc(p.b)}</b>${p.z?` <small style="display:inline">· ${esc(p.z)}</small>`:''}</div>${G[g]&&G[g].length>1?`<div class="qwb"><button type="button" class="full" data-g="${esc(g)}">Filo completo (${G[g].length} pezzi)</button></div>`:''}`;
+  el.innerHTML=`<div class="qwh"><b>${esc(p.n)}${p.c?' <small style="font-weight:600">'+esc(p.c)+'</small>':''} <span>${cm(p.L)}</span></b><button type="button" class="qwx" data-x="1" aria-label="Chiudi">×</button></div><div class="qwr">esce <b>${esc(p.a)}</b> → entra <b>${esc(p.b)}</b>${p.z?` <small style="display:inline">· ${zdot(p.z)}${esc(p.z)}</small>`:''}</div>${G[g]&&G[g].length>1?`<div class="qwb"><button type="button" class="full" data-g="${esc(g)}">Filo completo (${G[g].length} pezzi)</button></div>`:''}`;
   el.hidden=false;
 }
 function qpick(i){QHL=i;for(const x of $('qinfo').querySelectorAll('li'))x.classList.toggle('on',+x.dataset.h===QHL);qdraw();qwire(i>=0?[i]:[])}
