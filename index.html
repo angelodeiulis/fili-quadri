@@ -207,7 +207,7 @@ main{max-width:900px;margin:0 auto;padding:14px 16px 60px}
 .qdb{display:grid;gap:8px}
 label.more.qimp{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 #qmsg{min-height:1.2em;font-size:14px;color:var(--mute)}
-.zd{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;margin-right:5px;border:1px solid rgb(127 127 127/.6)}
+.zd{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;margin-right:4px;border:1px solid rgb(127 127 127/.6)}
 .more{display:block;width:100%;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
 th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
@@ -253,7 +253,7 @@ td:first-child{font-weight:700}
 <p>L'app può tenere più quadri. Per un quadro nuovo mandi lo schema elettrico (e, se c'è, il layout del fronte) nella chat con Claude: ti torna un <b>file quadro</b> (.json) da importare qui. I quadri importati restano sul telefono e funzionano senza rete.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="qman" type="button">Cambia, importa o esporta un quadro</button></p>
 <h2>App</h2>
-<p id="appver">Fili quadri, versione 2026-12-25 (3). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
+<p id="appver">Fili quadri, versione 2026-12-25 (4). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="csv">Copia l'elenco fili (CSV per Excel)</button><button class="more" id="csv2">Copia la lista spezzoni (CSV per Excel)</button></p>
 </section>
 </main>
@@ -440,8 +440,9 @@ $('ut').tBodies[0].innerHTML=U.map(([p,ld,qf,km,sea,xa])=>`<tr><td>${p}</td><td>
 const csv=()=>['Filo;Foglio;Collega;Sezione;Note;Da verificare',...W.map(w=>[w.n,w.s,w.p.join(' | '),w.z,w.t,w.d?'sì':''].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';'))].join('\n');
 $('csv').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv());e.target.textContent='Copiato: incollalo in Excel'}catch(_){e.target.textContent='Copia non permessa qui'}});
 
-const zc=z=>/grigio/.test(z)?'#a3a8ad':/blu/.test(z)?'#1f5fbf':/nero|BK/.test(z)?'#111':'';
-const zdot=z=>{const c=zc(z||'');return c?`<i class="zd" style="background:${c}" aria-hidden="true"></i>`:''};
+const ZC={grigio:'#a3a8ad',blu:'#1f5fbf',nero:'#111',marrone:'#7a4a22',rosso:'#d0312d',bianco:'#fff'};
+const zi=c=>`<i class="zd" style="background:${ZC[c]}" aria-hidden="true"></i>`;
+const zdot=z=>{z=z||'';if(/^cavo/.test(z)){const m=z.match(/\b(rosso|bianco|nero|marrone|blu|grigio)\b/g);return m?`<span style="white-space:nowrap">${m.map(zi).join('')}</span>`:''}const m=z.match(/\b(grigio|blu|nero|marrone)\b/);return m?zi(m[1]):''};
 const byZ={};for(const p of S){const z=p.z||'Sezione non indicata';(byZ[z]=byZ[z]||[0,0]);byZ[z][0]++;byZ[z][1]+=p.L}
 const totL=S.reduce((a,p)=>a+p.L,0);
 $('sptot').innerHTML=`<div><b>${S.length}</b><span>spezzoni</span></div><div><b>${Math.round(totL/1000)} m</b><span>in totale, senza scarti</span></div>`+Object.entries(byZ).sort((a,b)=>b[1][1]-a[1][1]).map(([z,[n,l]])=>`<div><b>${(l/1000).toFixed(1)} m</b><span>${zdot(z)}${esc(z)} · ${n} pezzi</span></div>`).join('');
