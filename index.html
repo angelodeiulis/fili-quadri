@@ -179,6 +179,19 @@ main{max-width:900px;margin:0 auto;padding:14px 16px 60px}
 #qwire .qwc button{font-weight:700}
 .qtb{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .qtb button{width:44px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700;cursor:pointer}
+.qtb #qall{width:auto;padding:0 12px;font-size:15px;white-space:nowrap}
+.qtb #qall[aria-pressed=true]{background:#1f6fb2;border-color:#1f6fb2;color:#fff}
+.qleg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.qleg button{min-height:40px;padding:0 10px;border-radius:20px;border:1px solid var(--line);background:var(--card);font:600 13px Barlow,sans-serif;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:2px}
+.qleg button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.qleg small{color:var(--mute);margin-left:3px}
+.qh{fill:none;stroke:#fff;stroke-width:5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.qso{fill:none;stroke:#f26b1d;stroke-width:8;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.qc{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.q-n15{stroke:#111}.q-n25{stroke:#111;stroke-width:3.6}.q-blu{stroke:#1f5fbf}.q-gri{stroke:#c9ced2}.q-mar{stroke:#8b5a2b}.q-dmx{stroke:#d0312d;stroke-width:3.6}.q-cat{stroke:#7b4fb0;stroke-width:3.6}.q-alt{stroke:#f26b1d;stroke-dasharray:4 3}
+.qd{fill:none;stroke:#fff;stroke-width:1.6;stroke-dasharray:5 5;vector-effect:non-scaling-stroke}
+.qhd{stroke:#30353a;stroke-width:5.2}
+.qf{opacity:.2}
 #qsel{font-size:14px;font-weight:600;margin-left:4px}
 .qwrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#e9eae6;-webkit-overflow-scrolling:touch}
 #qsvg{display:block}
@@ -239,8 +252,9 @@ td:first-child{font-weight:700}
 <div id="splist"></div>
 </section>
 <section id="v-qd" hidden>
-<p class="info">Tocca un apparecchio sul quadro: vedi in arancione tutti i fili collegati e sotto la lista. Poi tocca un filo sul disegno per sapere da dove esce e dove entra. Usa + e − per ingrandire e scorri il disegno con il dito.</p>
-<div class="qtb"><button type="button" id="qm" aria-label="Riduci">−</button><button type="button" id="qp" aria-label="Ingrandisci">+</button><span id="qsel">Nessun apparecchio scelto</span></div>
+<p class="info">Tocca un apparecchio sul quadro: vedi in arancione tutti i fili collegati e sotto la lista. Poi tocca un filo sul disegno per sapere da dove esce e dove entra. Usa + e − per ingrandire e scorri il disegno con il dito. Con «Tutti i fili» vedi l'intero cablaggio con i colori veri.</p>
+<div class="qtb"><button type="button" id="qm" aria-label="Riduci">−</button><button type="button" id="qp" aria-label="Ingrandisci">+</button><button type="button" id="qall" aria-pressed="false">Tutti i fili</button><span id="qsel">Nessun apparecchio scelto</span></div>
+<div class="qleg" id="qleg" hidden></div>
 <div class="qbox">
 <div class="qwrap" id="qwrap"><svg id="qsvg" viewBox="0 0 900 2100" role="img" aria-label="Fronte quadro"><rect x="-50" y="-50" width="1000" height="2200" fill="#e9eae6"/><use href="#FR"/><g id="qov"></g><g id="qhit"></g></svg></div>
 <div id="qwire" hidden></div>
@@ -258,7 +272,7 @@ td:first-child{font-weight:700}
 <p>L'app può tenere più quadri. Per un quadro nuovo mandi lo schema elettrico (e, se c'è, il layout del fronte) nella chat con Claude: ti torna un <b>file quadro</b> (.json) da importare qui. I quadri importati restano sul telefono e funzionano senza rete.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="qman" type="button">Cambia, importa o esporta un quadro</button></p>
 <h2>App</h2>
-<p id="appver">Fili quadri, versione 2026-12-25 (5). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
+<p id="appver">Fili quadri, versione 2026-12-26 (1). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="csv">Copia l'elenco fili (CSV per Excel)</button><button class="more" id="csv2">Copia la lista spezzoni (CSV per Excel)</button></p>
 </section>
 </main>
@@ -517,13 +531,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('.full');if(b)ope
 const DV=DATA.dv||{};
 const dk=a=>/^Barra/.test(a)?a:(/^Presa RJ45 (CORD \d)/.test(a)?'RJ '+a.match(/CORD \d/)[0]:(devOf(a)||a));
 const BYD={};for(const p of S){for(const k of new Set([dk(p.a),dk(p.b)])){(BYD[k]=BYD[k]||[]).push(p)}}
-let QZ=0,QSEL=null,QHL=-1,QX=[];
+let QZ=0,QSEL=null,QHL=-1,QX=[],QALL=false,QLIST=[];const QHIDE=new Set();
+const ztype=z=>{z=z||'';return /DMX/.test(z)?'dmx':/CAT|patch/i.test(z)?'cat':/marrone/.test(z)?'mar':/grigio/.test(z)?'gri':/blu/.test(z)?'blu':/2,5/.test(z)?'n25':/nero/.test(z)?'n15':'alt'};
+const ZT={n15:['1,5 nero','#111'],n25:['2,5 nero','#111'],blu:['1 blu','#1f5fbf'],gri:['1 grigio','#8f969d'],mar:['marrone','#8b5a2b'],dmx:['cavo DMX','#d0312d'],cat:['patch CAT 6','#7b4fb0'],alt:['altro','#f26b1d']};
+const SG=S.filter(p=>p.g&&p.g.length>1);
+function qleg(){const c={};for(const p of SG){const t=ztype(p.z);c[t]=(c[t]||0)+1}$('qleg').innerHTML=Object.keys(ZT).filter(t=>c[t]).map(t=>`<button type="button" data-t="${t}" aria-pressed="${!QHIDE.has(t)}"><i class="zd" style="background:${ZT[t][1]}" aria-hidden="true"></i>${ZT[t][0]}<small>${c[t]}</small></button>`).join('')}
+function qallInfo(){const n=SG.filter(p=>!QHIDE.has(ztype(p.z))).length;$('qsel').textContent='Tutti i fili';$('qinfo').innerHTML=`<h3>Tutti i fili</h3><p>${n} spezzoni sul disegno. Tocca un colore qui sopra per nasconderlo o mostrarlo, tocca un filo per sapere da dove esce e dove entra, tocca un apparecchio per evidenziare i suoi fili (toccalo di nuovo per tornare a tutti). Le sigle dei fili compaiono ingrandendo.</p>`}
 const wb=n=>n.replace(/[ .]?(\+|-|S|schermo)$/,'');
 const xw=k=>{const L=BYD[k]||[];return W.filter(w=>{if(!w.p.some(e=>dk(e)===k))return false;const D=new Set(w.p.map(dk)),B=wb(w.n);const T=new Set(w.p.filter(e=>dk(e)===k&&!/^Barra/.test(e)).map(tgt));return !L.some(p=>(wb(p.n)===B&&(D.has(dk(p.a))&&D.has(dk(p.b))||T.has(tgt(p.a))||T.has(tgt(p.b))))||(/^cavo/.test(p.z||'')&&D.size===2&&D.has(dk(p.a))&&D.has(dk(p.b))))})};const QZS=[0.42,0.8,1.2,1.8,2.6];
-function qsize(){const w=$('qwrap').clientWidth||360;const z=QZ===0?(w-2)/FW:QZS[QZ];$('qsvg').setAttribute('width',Math.round(FW*z));$('qsvg').setAttribute('height',Math.round(FH*z));if(QSEL)qdraw()}
+function qsize(){const w=$('qwrap').clientWidth||360;const z=QZ===0?(w-2)/FW:QZS[QZ];$('qsvg').setAttribute('width',Math.round(FW*z));$('qsvg').setAttribute('height',Math.round(FH*z));if(QSEL||QALL)qdraw()}
 $('qhit').innerHTML=Object.entries(DV).map(([k,b])=>`<rect x="${b[0]-0.5}" y="${FY(b[3])-2}" width="${b[2]-b[0]+1}" height="${b[3]-b[1]+4}" data-d="${esc(k)}"><title>${esc(k)}</title></rect>`).join('');
 function qdraw(){
-  const list=QSEL?(BYD[QSEL]||[]):[];
+  if(QALL)return qdrawAll();
+  const list=QSEL?(BYD[QSEL]||[]):[];QLIST=list;
   let o='';const ends=new Set();
   const z=($('qsvg').getAttribute('width')||FW)/FW,SP=spread(list,Math.min(2.5,5.5/z)),pts=i=>SP[i].map(([x,y])=>x.toFixed(1)+','+y).join(' ');
   list.forEach((p,i)=>{if(!SP[i])return;o+=`<polyline points="${pts(i)}" class="ph"/>`;for(const e of [p.a,p.b]){const k=dk(e);if(k!==QSEL&&DV[k])ends.add(k)}});
@@ -535,6 +555,26 @@ function qdraw(){
   $('qov').innerHTML=o;
   for(const r of $('qhit').children)r.classList.toggle('on',r.dataset.d===QSEL);
 }
+function qdrawAll(){
+  const sel=QSEL?(BYD[QSEL]||[]):[],ss=new Set(sel);QLIST=QSEL?sel:[];
+  const all=SG.filter(p=>ss.has(p)||!QHIDE.has(ztype(p.z)));if(!QSEL)QLIST=all;
+  const z=($('qsvg').getAttribute('width')||FW)/FW,SP=spread(all,Math.min(2.5,5.5/z)),pts=i=>SP[i].map(([x,y])=>x.toFixed(1)+','+y).join(' ');
+  const idx=new Map(all.map((p,i)=>[p,i])),fd=QSEL?' qf':'';let o='',c='';
+  all.forEach((p,i)=>{if(ss.has(p))return;const P=pts(i),t=ztype(p.z);o+=`<polyline points="${P}" class="qh${t==='gri'?' qhd':''}${fd}"/>`;c+=`<polyline points="${P}" class="qc q-${t}${fd}"/>`+(t==='dmx'?`<polyline points="${P}" class="qd${fd}"/>`:'')});
+  o+=c;c='';const ends=new Set();
+  for(const p of sel){const i=idx.get(p);if(i==null)continue;const P=pts(i),t=ztype(p.z);o+=`<polyline points="${P}" class="qso"/>`+(t==='gri'?`<polyline points="${P}" class="qh qhd" style="stroke-width:4.6px"/>`:'');c+=`<polyline points="${P}" class="qc q-${t}"/>`+(t==='dmx'?`<polyline points="${P}" class="qd"/>`:'');for(const e of [p.a,p.b]){const k=dk(e);if(k!==QSEL&&DV[k])ends.add(k)}}
+  o+=c;
+  if(QSEL)for(const w of QX)for(const e of w.p){const k=dk(e);if(k!==QSEL&&DV[k])ends.add(k)}
+  for(const k of ends){const b=DV[k];o+=`<rect x="${b[0]}" y="${FY(b[3])}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" class="bx b1"/>`}
+  const H=QLIST[QHL];if(H&&idx.has(H))o+=`<polyline points="${pts(idx.get(H))}" class="ph2"/>`;
+  const fs=Math.min(6,Math.max(3.2,9/z));
+  if(QSEL){const L=sel.filter(p=>idx.has(p));o+=wlabs2(L,L.map(p=>SP[idx.get(p)]),fs,H)}
+  else if(z>=1.7)o+=wlabs2(all,SP,fs,H);
+  $('qov').innerHTML=o;
+  for(const r of $('qhit').children)r.classList.toggle('on',r.dataset.d===QSEL);
+}
+$('qall').addEventListener('click',()=>{QALL=!QALL;$('qall').setAttribute('aria-pressed',QALL);$('qleg').hidden=!QALL;QHL=-1;$('qwire').hidden=true;if(QALL){qleg();if(!QSEL)qallInfo()}else if(!QSEL){$('qsel').textContent='Nessun apparecchio scelto';$('qinfo').innerHTML=''}qdraw()});
+$('qleg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;QHIDE.has(t)?QHIDE.delete(t):QHIDE.add(t);b.setAttribute('aria-pressed',!QHIDE.has(t));QHL=-1;$('qwire').hidden=true;if(!QSEL)qallInfo();qdraw()});
 function qselect(k){
   QSEL=k;QHL=-1;QX=xw(k);$('qwire').hidden=true;const list=BYD[k]||[];const ds=desc(devOf(k)||'')||'';const ps=posOf(k.replace(/^RJ /,'Presa RJ45 '))||'';
   $('qsel').textContent=k;
@@ -542,7 +582,7 @@ function qselect(k){
   $('qinfo').innerHTML=`<h3>${esc(k)}</h3><p>${esc([ds,ps].filter(Boolean).join(' · '))}</p><p>${list.length?`${list.length} spezzoni collegati · ${Math.round(tot/10)} cm`:QX.length?'Nessuno spezzone da tagliare su questo apparecchio':'Nessun filo interno collegato a questo apparecchio'}</p><ol>${list.map((p,i)=>`<li data-h="${i}"><span><span class="qn">${esc(p.n)}</span>${p.c?' <small style="display:inline">'+esc(p.c)+'</small>':''}</span><b>${cm(p.L)}</b><small>${esc(p.a)} → ${esc(p.b)}</small></li>`).join('')}</ol>${QX.length?`<details class="qxd"${!list.length||QX.length<=4?' open':''}><summary class="qxh">Altri collegamenti, senza filo da tagliare (${QX.length})</summary><ul class="qx">${QX.map(w=>`<li><span class="qn">${esc(w.n)}</span><small>${esc(w.p.map(tlab).join(' → '))}</small>${w.t?`<small>${esc(w.t)}</small>`:''}</li>`).join('')}</ul></details>`:''}`;
   qdraw();
 }
-$('qhit').addEventListener('click',e=>{const r=e.target.closest('rect');if(r)qselect(r.dataset.d)});
+$('qhit').addEventListener('click',e=>{const r=e.target.closest('rect');if(!r)return;if(QALL&&r.dataset.d===QSEL){QSEL=null;QHL=-1;QX=[];$('qwire').hidden=true;qallInfo();qdraw();return}qselect(r.dataset.d)});
 $('qinfo').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.h;QHL=QHL===i?-1:i;for(const x of $('qinfo').querySelectorAll('li'))x.classList.toggle('on',+x.dataset.h===QHL);qdraw();qwire(QHL>=0?[QHL]:[]);if(QHL>=0)qshow((BYD[QSEL]||[])[QHL])});
 function qshow(p){if(!p||!p.g)return;const w=$('qwrap');const xs=p.g.map(a=>a[0]),ys=p.g.map(a=>FY(a[1]));
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -559,7 +599,7 @@ function svgPt(svg,e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.client
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 function nearPieces(list,x,y,tol){const r=[];list.forEach((p,i)=>{if(!p.g||p.g.length<2)return;let d=1e9;for(let j=1;j<p.g.length;j++)d=Math.min(d,segD(x,y,p.g[j-1][0],FY(p.g[j-1][1]),p.g[j][0],FY(p.g[j][1])));if(d<=tol)r.push([d,i])});return r.sort((a,b)=>a[0]-b[0]).map(a=>a[1])}
 function qwire(ids){
-  const list=BYD[QSEL]||[];const el=$('qwire');
+  const list=QLIST;const el=$('qwire');
   if(!ids.length){el.hidden=true;return}
   if(ids.length>1){el.innerHTML=`<div class="qwh"><b>Qui passano ${ids.length} fili: scegli</b><button type="button" class="qwx" data-x="1" aria-label="Chiudi">×</button></div><div class="qwb qwc">${ids.map(i=>`<button type="button" data-h="${i}">${esc(list[i].n)}${list[i].c?' '+esc(list[i].c):''}</button>`).join('')}</div>`;el.hidden=false;return}
   const p=list[ids[0]],g=gkey(p);
@@ -567,10 +607,10 @@ function qwire(ids){
   el.hidden=false;
 }
 function qpick(i){QHL=i;for(const x of $('qinfo').querySelectorAll('li'))x.classList.toggle('on',+x.dataset.h===QHL);qdraw();qwire(i>=0?[i]:[])}
-$('qsvg').addEventListener('click',e=>{if(e.target.closest('#qhit rect')||!QSEL)return;const q=svgPt($('qsvg'),e);const z=$('qsvg').getBoundingClientRect().width/FW;const ids=nearPieces(BYD[QSEL]||[],q.x,q.y,10/z);
+$('qsvg').addEventListener('click',e=>{if(e.target.closest('#qhit rect')||(!QSEL&&!QALL))return;const q=svgPt($('qsvg'),e);const z=$('qsvg').getBoundingClientRect().width/FW;const ids=nearPieces(QLIST,q.x,q.y,10/z);
   if(!ids.length){qwire([]);return}
   if(ids.length===1){qpick(ids[0]);return}
-  const near=ids.filter(i=>{const p=(BYD[QSEL]||[])[i];return true});QHL=-1;qdraw();qwire(near)});
+  const near=ids.slice(0,12);QHL=-1;qdraw();qwire(near)});
 $('qwire').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){qpick(-1);return}if(b.dataset.h!=null)qpick(+b.dataset.h)});
 $('ovf').addEventListener('click',e=>{if(!OV)return;const svg=$('ovf').querySelector('svg');if(!svg)return;const q=svgPt(svg,e);const vb=svg.viewBox.baseVal;const z=svg.getBoundingClientRect().width/vb.width;const ids=nearPieces(OV.list,q.x,q.y,10/z);if(!ids.length)return;const i=ids.includes(OV.hl)&&ids.length>1?ids[(ids.indexOf(OV.hl)+1)%ids.length]:ids[0];OV.hl=i;drawOv();const li=$('ovl').children[i];if(li)li.scrollIntoView({block:'nearest',behavior:'smooth'})});
 search();renderSp();
