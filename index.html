@@ -163,6 +163,12 @@ main{max-width:900px;margin:0 auto;padding:14px 16px 60px}
 .ph2{fill:none;stroke:#1f6fb2;stroke-width:5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .wl{font-family:Barlow,sans-serif;font-weight:700;fill:#1b1b1b;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:.24em;stroke-linejoin:round}
 .wl.hb{fill:#1f6fb2}
+.tbo{fill:rgb(232 241 246/.82)}
+.tbw{opacity:.9;stroke-linecap:butt}
+.tbl{fill:#fff;stroke:rgb(0 0 0/.18);stroke-width:1;vector-effect:non-scaling-stroke}
+.tbt{font-family:Barlow,sans-serif;font-weight:700;fill:#111;text-anchor:middle;dominant-baseline:central}
+.tbg{fill:none;stroke:#6f8797;stroke-width:1;vector-effect:non-scaling-stroke}
+.tb.hb .tbg{stroke:#1f6fb2;stroke-width:2.4}
 .pm{fill:none;stroke:#f26b1d;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
 .nc{fill:#1f6fb2;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .nt{fill:#fff;font-family:Barlow,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
@@ -196,7 +202,8 @@ main{max-width:900px;margin:0 auto;padding:14px 16px 60px}
 .qwrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#e9eae6;-webkit-overflow-scrolling:touch}
 #qsvg{display:block}
 #qhit rect{fill:transparent;cursor:pointer}
-#qhit rect.on{fill:rgb(31 111 178/.18);stroke:#1f6fb2;stroke-width:3;vector-effect:non-scaling-stroke}
+#qhit rect.on{fill:transparent}
+.qon{fill:rgb(31 111 178/.16);stroke:#1f6fb2;stroke-width:3;vector-effect:non-scaling-stroke}
 #qinfo h3{font-size:20px;margin:12px 0 2px}
 #qinfo p{margin:0 0 6px;font-size:14px;color:var(--mute)}
 #qinfo ol{margin:0;padding:0;list-style:none}
@@ -272,7 +279,7 @@ td:first-child{font-weight:700}
 <p>L'app può tenere più quadri. Per un quadro nuovo mandi lo schema elettrico (e, se c'è, il layout del fronte) nella chat con Claude: ti torna un <b>file quadro</b> (.json) da importare qui. I quadri importati restano sul telefono e funzionano senza rete.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="qman" type="button">Cambia, importa o esporta un quadro</button></p>
 <h2>App</h2>
-<p id="appver">Fili quadri, versione 2026-12-26 (1). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
+<p id="appver">Fili quadri, versione 2026-12-26 (2). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="csv">Copia l'elenco fili (CSV per Excel)</button><button class="more" id="csv2">Copia la lista spezzoni (CSV per Excel)</button></p>
 </section>
 </main>
@@ -341,7 +348,7 @@ function wlab(g,end,t,fs,cls){
   const mx=+((a[0]+b[0])/2).toFixed(1),my=+((a[1]+b[1])/2).toFixed(1),v=Math.abs(a[0]-b[0])<0.5;
   return {k:mx+','+my+','+t,s:`<text x="${mx}" y="${my}" class="wl${cls?' '+cls:''}" style="font-size:${fs.toFixed(2)}px"${v?` transform="rotate(-90 ${mx} ${my})"`:''}>${esc(t)}</text>`};
 }
-function wlabs(list,fs,hl){const seen=new Set();let o='';for(const p of list){for(const e of [0,1]){const r=wlab(p.g,e,p.n,fs,p===hl?'hb':'');if(r&&!seen.has(r.k)){seen.add(r.k);o+=r.s}}}return o}
+function wlabs(list,fs,hl){return wlabs2(list,list.map(p=>p.g&&p.g.length>1?p.g.map(([x,y])=>[x,FY(y)]):null),fs,hl)}
 
 // fili sovrapposti: allarga i tratti verticali vicino agli apparecchi e sfalsa le scritte
 function spread(list,sp){
@@ -359,24 +366,39 @@ function spread(list,sp){
   }
   return P;
 }
+// sigle come tubetti segnafilo: targhetta bianca, scritta nera, tubetto trasparente; entra-esci sullo stesso morsetto = un tubetto con due fili dentro
+function tube(cx,cy,v,txt,fs,offs,cols,hl){
+  const n=offs.length,tw=0.56*fs*txt.length+0.55*fs,lh=fs*1.12,Lt=tw+fs*1.5;
+  const span=n>1?Math.max(...offs)-Math.min(...offs):0,Ht=Math.max(fs*1.32,span+fs*0.95),x=cx-Lt/2,y=cy-Ht/2,f=v2=>+v2.toFixed(2);
+  let o=`<g class="tb${hl?' hb':''}"${v?` transform="rotate(-90 ${f(cx)} ${f(cy)})"`:''}><rect x="${f(x)}" y="${f(y)}" width="${f(Lt)}" height="${f(Ht)}" rx="${f(Math.min(Ht/2,fs*.45))}" class="tbo"/>`;
+  offs.forEach((d,k)=>{const yy=f(cy+d);o+=`<line x1="${f(x+fs*.15)}" y1="${yy}" x2="${f(x+Lt-fs*.15)}" y2="${yy}" stroke="${cols[k]}" stroke-width="${f(fs*.3)}" class="tbw"/>`});
+  o+=`<rect x="${f(cx-tw/2)}" y="${f(cy-lh/2)}" width="${f(tw)}" height="${f(lh)}" class="tbl"/><text x="${f(cx)}" y="${f(cy)}" class="tbt" style="font-size:${f(fs)}px">${esc(txt)}</text><rect x="${f(x)}" y="${f(y)}" width="${f(Lt)}" height="${f(Ht)}" rx="${f(Math.min(Ht/2,fs*.45))}" class="tbg"/></g>`;
+  return {s:o,Lt,Ht};
+}
 function wlabs2(list,P,fs,hl){
-  const boxes=[],seen=new Set();let o='';
+  const boxes=[];let o='';
   const hit=b=>boxes.some(c=>b[0]<c[2]&&b[2]>c[0]&&b[1]<c[3]&&b[3]>c[1]);
-  const order=list.map((p,i)=>i).sort((a,b)=>(list[b]===hl)-(list[a]===hl));
-  for(const i of order){const p=list[i],g=P[i];if(!g)continue;const n=g.length;
-    for(const e of [0,1]){
-      const orig=p.g[e?p.g.length-1:0],key=Math.round(orig[0])+','+Math.round(orig[1])+','+p.n;if(seen.has(key))continue;seen.add(key);
-      let a=g[e?n-1:0],b=g[e?n-2:1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      if(L<fs*2.2&&n>2){a=b;b=g[e?n-3:2]}
-      const v=Math.abs(a[0]-b[0])<0.5,tw=0.56*fs*p.n.length+fs*0.4,th=fs*1.2;
-      let best=null;
-      for(const t of [0.5,0.3,0.7,0.18,0.82,0.4,0.6,0.1,0.9]){const mx=a[0]+(b[0]-a[0])*t,my=a[1]+(b[1]-a[1])*t;
-        const bx=v?[mx-th/2,my-tw/2,mx+th/2,my+tw/2]:[mx-tw/2,my-th/2,mx+tw/2,my+th/2];
-        if(!hit(bx)){best=[mx,my,bx];break}}
-      if(!best)continue;boxes.push(best[2]);
-      const mx=+best[0].toFixed(1),my=+best[1].toFixed(1);
-      o+=`<text x="${mx}" y="${my}" class="wl${p===hl?' hb':''}" style="font-size:${fs.toFixed(2)}px"${v?` transform="rotate(-90 ${mx} ${my})"`:''}>${esc(p.n)}</text>`;
-    }
+  const col=p=>{const t=ztype(p.z);return t==='gri'?'#8f969d':ZT[t][1]};
+  const G=new Map();
+  list.forEach((p,i)=>{const g=P[i];if(!g||!p.g||p.g.length<2)return;for(const e of [0,1]){const q=p.g[e?p.g.length-1:0],key=Math.round(q[0])+','+Math.round(q[1])+','+p.n;if(!G.has(key))G.set(key,[]);G.get(key).push([i,e])}});
+  const groups=[...G.values()].sort((A,B)=>B.some(([i])=>list[i]===hl)-A.some(([i])=>list[i]===hl));
+  const seg=(g,e)=>{const n=g.length;let a=g[e?n-1:0],b=g[e?n-2:1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<fs*2.2&&n>2){a=b;b=g[e?n-3:2]}return [a,b]};
+  for(const M of groups){
+    const [i0,e0]=M[0],p=list[i0],[a,b]=seg(P[i0],e0),L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const v=Math.abs(a[0]-b[0])<0.5;
+    let offs=M.map(([i,e])=>{const [aa]=seg(P[i],e);return v?aa[0]-a[0]:aa[1]-a[1]});
+    const mid=(Math.max(...offs)+Math.min(...offs))/2;offs=offs.map(d=>d-mid);
+    if(M.length>1&&Math.max(...offs)-Math.min(...offs)<0.3)offs=offs.map((d,k)=>(k-(M.length-1)/2)*fs*.5);
+    const cols=M.map(([i])=>col(list[i])),isH=M.some(([i])=>list[i]===hl);
+    const ux=L?(b[0]-a[0])/L:0,uy=L?(b[1]-a[1])/L:0,px=v?mid:0,py=v?0:mid;
+    const T=tube(0,0,v,p.n,fs,offs,cols,isH),d0=fs*.6+T.Lt/2;
+    const cand=L>T.Lt+fs?[d0,d0+T.Lt*.6,L/2,d0+T.Lt*1.2,L-d0]:[L/2,L*.3,L*.7];
+    let best=null;
+    for(const d of cand){if(d<0||d>Math.max(L,T.Lt))continue;const cx=a[0]+ux*d+px,cy=a[1]+uy*d+py;
+      const bx=v?[cx-T.Ht/2,cy-T.Lt/2,cx+T.Ht/2,cy+T.Lt/2]:[cx-T.Lt/2,cy-T.Ht/2,cx+T.Lt/2,cy+T.Ht/2];
+      if(!hit(bx)){best=[cx,cy,bx];break}}
+    if(!best)continue;boxes.push(best[2]);
+    o+=tube(best[0],best[1],v,p.n,fs,offs,cols,isH).s;
   }
   return o;
 }
@@ -541,10 +563,11 @@ const wb=n=>n.replace(/[ .]?(\+|-|S|schermo)$/,'');
 const xw=k=>{const L=BYD[k]||[];return W.filter(w=>{if(!w.p.some(e=>dk(e)===k))return false;const D=new Set(w.p.map(dk)),B=wb(w.n);const T=new Set(w.p.filter(e=>dk(e)===k&&!/^Barra/.test(e)).map(tgt));return !L.some(p=>(wb(p.n)===B&&(D.has(dk(p.a))&&D.has(dk(p.b))||T.has(tgt(p.a))||T.has(tgt(p.b))))||(/^cavo/.test(p.z||'')&&D.size===2&&D.has(dk(p.a))&&D.has(dk(p.b))))})};const QZS=[0.42,0.8,1.2,1.8,2.6];
 function qsize(){const w=$('qwrap').clientWidth||360;const z=QZ===0?(w-2)/FW:QZS[QZ];$('qsvg').setAttribute('width',Math.round(FW*z));$('qsvg').setAttribute('height',Math.round(FH*z));if(QSEL||QALL)qdraw()}
 $('qhit').innerHTML=Object.entries(DV).map(([k,b])=>`<rect x="${b[0]-0.5}" y="${FY(b[3])-2}" width="${b[2]-b[0]+1}" height="${b[3]-b[1]+4}" data-d="${esc(k)}"><title>${esc(k)}</title></rect>`).join('');
+const qon=()=>{const b=QSEL&&DV[QSEL];return b?`<rect x="${b[0]-0.5}" y="${FY(b[3])-2}" width="${b[2]-b[0]+1}" height="${b[3]-b[1]+4}" class="qon"/>`:''};
 function qdraw(){
   if(QALL)return qdrawAll();
   const list=QSEL?(BYD[QSEL]||[]):[];QLIST=list;
-  let o='';const ends=new Set();
+  let o=qon();const ends=new Set();
   const z=($('qsvg').getAttribute('width')||FW)/FW,SP=spread(list,Math.min(2.5,5.5/z)),pts=i=>SP[i].map(([x,y])=>x.toFixed(1)+','+y).join(' ');
   list.forEach((p,i)=>{if(!SP[i])return;o+=`<polyline points="${pts(i)}" class="ph"/>`;for(const e of [p.a,p.b]){const k=dk(e);if(k!==QSEL&&DV[k])ends.add(k)}});
   if(QSEL)for(const w of QX)for(const e of w.p){const k=dk(e);if(k!==QSEL&&DV[k])ends.add(k)}
@@ -559,7 +582,7 @@ function qdrawAll(){
   const sel=QSEL?(BYD[QSEL]||[]):[],ss=new Set(sel);QLIST=QSEL?sel:[];
   const all=SG.filter(p=>ss.has(p)||!QHIDE.has(ztype(p.z)));if(!QSEL)QLIST=all;
   const z=($('qsvg').getAttribute('width')||FW)/FW,SP=spread(all,Math.min(2.5,5.5/z)),pts=i=>SP[i].map(([x,y])=>x.toFixed(1)+','+y).join(' ');
-  const idx=new Map(all.map((p,i)=>[p,i])),fd=QSEL?' qf':'';let o='',c='';
+  const idx=new Map(all.map((p,i)=>[p,i])),fd=QSEL?' qf':'';let o=qon(),c='';
   all.forEach((p,i)=>{if(ss.has(p))return;const P=pts(i),t=ztype(p.z);o+=`<polyline points="${P}" class="qh${t==='gri'?' qhd':''}${fd}"/>`;c+=`<polyline points="${P}" class="qc q-${t}${fd}"/>`+(t==='dmx'?`<polyline points="${P}" class="qd${fd}"/>`:'')});
   o+=c;c='';const ends=new Set();
   for(const p of sel){const i=idx.get(p);if(i==null)continue;const P=pts(i),t=ztype(p.z);o+=`<polyline points="${P}" class="qso"/>`+(t==='gri'?`<polyline points="${P}" class="qh qhd" style="stroke-width:4.6px"/>`:'');c+=`<polyline points="${P}" class="qc q-${t}"/>`+(t==='dmx'?`<polyline points="${P}" class="qd"/>`:'');for(const e of [p.a,p.b]){const k=dk(e);if(k!==QSEL&&DV[k])ends.add(k)}}
