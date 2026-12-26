@@ -1,5 +1,5 @@
 // Fili quadri — service worker. Cambia VERSIONE a ogni aggiornamento dei file.
-const VERSIONE = 'fili-quadri-2026-12-26-2';
+const VERSIONE = 'fili-quadri-2026-12-26-3';
 const FILE = [
   './', 'index.html', 'data.json', 'fronte.svg', 'manifest.webmanifest',
   'barlow-latin-400-normal.woff2', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2',
