@@ -279,7 +279,7 @@ td:first-child{font-weight:700}
 <p>L'app può tenere più quadri. Per un quadro nuovo mandi lo schema elettrico (e, se c'è, il layout del fronte) nella chat con Claude: ti torna un <b>file quadro</b> (.json) da importare qui. I quadri importati restano sul telefono e funzionano senza rete.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="qman" type="button">Cambia, importa o esporta un quadro</button></p>
 <h2>App</h2>
-<p id="appver">Fili quadri, versione 2026-12-26 (3). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
+<p id="appver">Fili quadri, versione 2026-12-26 (4). Funziona anche senza rete. Per installarla su Android usa "Installa l'app" in alto o il menu di Chrome (⋮ → Installa app); su iPhone usa Safari → Condividi → Aggiungi a Home.</p>
 <p style="display:grid;gap:8px;max-width:340px"><button class="more" id="csv">Copia l'elenco fili (CSV per Excel)</button><button class="more" id="csv2">Copia la lista spezzoni (CSV per Excel)</button></p>
 </section>
 </main>
@@ -376,35 +376,29 @@ function tube(cx,cy,v,txt,fs,offs,cols,hl){
   return {s:o,Lt,Ht};
 }
 function wlabs2(list,P,fs,hl){
-  // griglia per controllare in fretta le sovrapposizioni tra tubetti
-  const CS=24,grid=new Map(),cells=b=>{const r=[];for(let x=Math.floor(b[0]/CS);x<=Math.floor(b[2]/CS);x++)for(let y=Math.floor(b[1]/CS);y<=Math.floor(b[3]/CS);y++)r.push(x+','+y);return r};
-  const hit=b=>cells(b).some(c=>(grid.get(c)||[]).some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]));
-  const add=b=>{for(const c of cells(b)){if(!grid.has(c))grid.set(c,[]);grid.get(c).push(b)}};
+  const boxes=[];let o='';
+  const hit=b=>boxes.some(c=>b[0]<c[2]&&b[2]>c[0]&&b[1]<c[3]&&b[3]>c[1]);
   const col=p=>{const t=ztype(p.z);return t==='gri'?'#8f969d':ZT[t][1]};
-  const G=new Map();let o='';
+  const G=new Map();
   list.forEach((p,i)=>{const g=P[i];if(!g||!p.g||p.g.length<2)return;for(const e of [0,1]){const q=p.g[e?p.g.length-1:0],key=Math.round(q[0])+','+Math.round(q[1])+','+p.n;if(!G.has(key))G.set(key,[]);G.get(key).push([i,e])}});
   const groups=[...G.values()].sort((A,B)=>B.some(([i])=>list[i]===hl)-A.some(([i])=>list[i]===hl));
+  const seg=(g,e)=>{const n=g.length;let a=g[e?n-1:0],b=g[e?n-2:1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<fs*2.2&&n>2){a=b;b=g[e?n-3:2]}return [a,b]};
   for(const M of groups){
-    const [i0,e0]=M[0],p=list[i0],path=e0?P[i0].slice().reverse():P[i0];
-    const mp=M.map(([i,e])=>e?P[i].slice().reverse():P[i]);
+    const [i0,e0]=M[0],p=list[i0],[a,b]=seg(P[i0],e0),L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const v=Math.abs(a[0]-b[0])<0.5;
+    let offs=M.map(([i,e])=>{const [aa]=seg(P[i],e);return v?aa[0]-a[0]:aa[1]-a[1]});
+    const mid=(Math.max(...offs)+Math.min(...offs))/2;offs=offs.map(d=>d-mid);
+    if(M.length>1&&Math.max(...offs)-Math.min(...offs)<0.3)offs=offs.map((d,k)=>(k-(M.length-1)/2)*fs*.5);
     const cols=M.map(([i])=>col(list[i])),isH=M.some(([i])=>list[i]===hl);
-    let best=null,first=null,acc=0;
-    walk: for(let j=1;j<path.length;j++){
-      const a=path[j-1],b=path[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.01)continue;
-      const v=Math.abs(a[0]-b[0])<0.5,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;
-      let offs=mp.map(q=>{const aa=q[j-1]||a;return v?aa[0]-a[0]:aa[1]-a[1]});
-      const mid=(Math.max(...offs)+Math.min(...offs))/2;offs=offs.map(d=>d-mid);
-      if(M.length>1&&Math.max(...offs)-Math.min(...offs)<0.3)offs=offs.map((d,k)=>(k-(M.length-1)/2)*fs*.5);
-      const T=tube(0,0,v,p.n,fs,offs,cols,isH),Lt=T.Lt,Ht=T.Ht,ds=[];
-      if(j===1){const d0=fs*.6+Lt/2;ds.push(d0);for(let d=d0+Lt*.55;d<=L-Lt/2;d+=Lt*.55)ds.push(d)}
-      else for(let d=Lt/2+fs*.3;d<=L-Lt/2-fs*.3;d+=Lt*.55)ds.push(d);
-      for(const d of ds){const cx=a[0]+ux*d+(v?mid:0),cy=a[1]+uy*d+(v?0:mid);
-        const bx=v?[cx-Ht/2,cy-Lt/2,cx+Ht/2,cy+Lt/2]:[cx-Lt/2,cy-Ht/2,cx+Lt/2,cy+Ht/2],c=[cx,cy,bx,v,offs];
-        if(!first)first=c;if(!hit(bx)){best=c;break walk}}
-      acc+=L;if(acc>Lt*10)break;
-    }
-    const B=best||first;if(!B)continue;add(B[2]);
-    o+=tube(B[0],B[1],B[3],p.n,fs,B[4],cols,isH).s;
+    const ux=L?(b[0]-a[0])/L:0,uy=L?(b[1]-a[1])/L:0,px=v?mid:0,py=v?0:mid;
+    const T=tube(0,0,v,p.n,fs,offs,cols,isH),d0=fs*.6+T.Lt/2;
+    const cand=L>T.Lt+fs?[d0,d0+T.Lt*.6,L/2,d0+T.Lt*1.2,L-d0]:[L/2,L*.3,L*.7];
+    let best=null,first=null;
+    for(const d of cand){if(d<0||d>Math.max(L,T.Lt))continue;const cx=a[0]+ux*d+px,cy=a[1]+uy*d+py;
+      const bx=v?[cx-T.Ht/2,cy-T.Lt/2,cx+T.Ht/2,cy+T.Lt/2]:[cx-T.Lt/2,cy-T.Ht/2,cx+T.Lt/2,cy+T.Ht/2];
+      if(!first)first=[cx,cy,bx];if(!hit(bx)){best=[cx,cy,bx];break}}
+    const B=best||first;if(!B)continue;boxes.push(B[2]);
+    o+=tube(B[0],B[1],v,p.n,fs,offs,cols,isH).s;
   }
   return o;
 }
